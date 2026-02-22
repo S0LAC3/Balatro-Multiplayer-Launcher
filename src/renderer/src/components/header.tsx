@@ -43,9 +43,7 @@ export function Header() {
       <div className="container mx-auto flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-primary">Balatro Multiplayer Launcher</h1>
-          <p className="text-muted-foreground mt-1">
-            Manage your multiplayer mod versions with ease
-          </p>
+          <p className="text-muted-foreground mt-1">Manage your mods and multiplayer with ease</p>
         </div>
 
         <div className="flex items-center space-x-3">

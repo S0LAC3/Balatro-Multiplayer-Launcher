@@ -117,9 +117,8 @@ app.whenReady().then(() => {
   ipcMain.handle('settings:get-game-directory', () => settingsService.getGameDirectory())
   ipcMain.handle('settings:set-game-directory', async (_, directory) => {
     try {
-      const { isBalatroInstallDirValid, normalizeCustomPath } = await import(
-        './services/balatro-path.service'
-      )
+      const { isBalatroInstallDirValid, normalizeCustomPath } =
+        await import('./services/balatro-path.service')
       const normalized = normalizeCustomPath(directory)
       if (await isBalatroInstallDirValid(normalized)) {
         settingsService.setGameDirectory(normalized)
@@ -246,6 +245,30 @@ app.whenReady().then(() => {
     } catch (error) {
       loggerService.error('Failed to open logs directory:', error)
       return { success: false, error: error.message }
+    }
+  })
+
+  ipcMain.handle('mods:get-installed-mods', async () => {
+    try {
+      const modsDir = getModsDir(process.platform)
+      if (!modsDir || !(await fs.pathExists(modsDir))) {
+        return []
+      }
+
+      const entries = await fs.readdir(modsDir, { withFileTypes: true })
+      const mods = entries
+        .filter(
+          (entry) => entry.isDirectory() && entry.name !== 'lovely' && entry.name !== 'Multiplayer'
+        )
+        .map((entry) => ({
+          name: entry.name,
+          path: path.join(modsDir, entry.name)
+        }))
+
+      return mods
+    } catch (error) {
+      loggerService.error('Failed to get installed mods:', error)
+      return []
     }
   })
 

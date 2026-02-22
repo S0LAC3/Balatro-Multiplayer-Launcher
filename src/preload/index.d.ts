@@ -74,8 +74,11 @@ interface API {
   setSetting: (key: string, value: unknown) => Promise<boolean>
   // Game launch API
   launchGame: () => Promise<{ success: boolean; error?: string }>
-  installLovely: (forceUpdate: boolean = false) =>
-    Promise<boolean>
+  installLovely: (forceUpdate?: boolean) => Promise<boolean>
+  openLogsDirectory: () => Promise<{ success: boolean; error?: string }>
+  getInstalledMods: () => Promise<Array<{ name: string; path: string }>>
+  isDev: () => Promise<boolean>
+  openDirectoryDialog: () => Promise<string | null>
 }
 
 declare global {

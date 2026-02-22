@@ -32,6 +32,11 @@ export const appVersionQueryOptions = queryOptions({
   queryKey: ['app-version']
 })
 
+export const installedModsQueryOptions = queryOptions({
+  queryFn: () => window.api.getInstalledMods(),
+  queryKey: ['installed-mods']
+})
+
 export const platformQueryOptions = queryOptions({
   queryFn: () => window.api.getPlatform(),
   queryKey: ['platform']

@@ -7,7 +7,8 @@ import {
   lovelyInstalledQueryOptions,
   onboardingCompletedQueryOptions,
   smodsVersionQueryOptions,
-  platformQueryOptions
+  platformQueryOptions,
+  installedModsQueryOptions
 } from '@renderer/queries'
 import { CheckCircle2, ChevronRight, Info, RefreshCcw, Play, Copy } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
@@ -48,6 +49,7 @@ function App(): React.JSX.Element {
   const lovelyInstalled = useQuery(lovelyInstalledQueryOptions)
   const compatibility = useQuery(compatibilityQueryOptions)
   const platform = useQuery(platformQueryOptions)
+  const installedMods = useQuery(installedModsQueryOptions)
   const { data: onboardingCompleted, isLoading: isLoadingOnboarding } = useQuery(
     onboardingCompletedQueryOptions
   )
@@ -141,6 +143,7 @@ function App(): React.JSX.Element {
   const [modalOpen, setModalOpen] = useState(false)
   const [selectedVersionForModal, setSelectedVersionForModal] = useState<number | null>(null)
   const [selectedBranchTab, setSelectedBranchTab] = useState<string>('1') // Default to main branch (id: 1)
+  const [mainTab, setMainTab] = useState<string>('multiplayer') // Top-level tabs
   const [showAllMainVersions, setShowAllMainVersions] = useState<boolean>(false) // State to control showing all main branch versions
 
   // Semver comparison function that handles extra info
@@ -257,423 +260,304 @@ function App(): React.JSX.Element {
   return (
     <>
       <Header />
-      <div className="container mx-auto px-4">
-        {/* Compatibility Warning */}
-        {!compatibility.isLoading && compatibility.data && !compatibility.data.compatible && (
-          <div className="bg-destructive/10 border border-destructive rounded-md p-4 mb-6">
-            <h2 className="text-lg font-semibold mb-2">⚠️ Warning: Compatibility Issue</h2>
-            <p className="mb-4">{compatibility.data.message}</p>
-            {compatibility.data.requiredVersionId && installedVersionId && (
-              <Button
-                className="w-full"
-                onClick={() => {
-                  loadModVersion.mutate({ id: installedVersionId })
-                }}
-              >
-                Install Compatible Version
-              </Button>
+      <div className="container mx-auto px-4 pb-8">
+        <Tabs value={mainTab} onValueChange={setMainTab} className="w-full">
+          <TabsList className="mb-6 grid w-full grid-cols-3 max-w-lg mx-auto">
+            <TabsTrigger value="multiplayer">Multiplayer Launcher</TabsTrigger>
+            <TabsTrigger value="installed">Installed Mods</TabsTrigger>
+            <TabsTrigger value="third-party">Third Party Mods</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="multiplayer" className="mt-0 focus-visible:outline-none">
+            {/* Compatibility Warning */}
+            {!compatibility.isLoading && compatibility.data && !compatibility.data.compatible && (
+              <div className="bg-destructive/10 border border-destructive rounded-md p-4 mb-6">
+                <h2 className="text-lg font-semibold mb-2">⚠️ Warning: Compatibility Issue</h2>
+                <p className="mb-4">{compatibility.data.message}</p>
+                {compatibility.data.requiredVersionId && installedVersionId && (
+                  <Button
+                    className="w-full"
+                    onClick={() => {
+                      loadModVersion.mutate({ id: installedVersionId })
+                    }}
+                  >
+                    Install Compatible Version
+                  </Button>
+                )}
+              </div>
             )}
-          </div>
-        )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-          {/* Current Installation Card */}
-          <Card className="col-span-1">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>Current Installation</CardTitle>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    installedVersions.refetch()
-                    smodsVersion.refetch()
-                    lovelyInstalled.refetch()
-                    compatibility.refetch()
-                  }}
-                  className="flex items-center gap-2"
-                  title="Refresh installation status"
-                >
-                  <RefreshCcw className="h-4 w-4" />
-                  <span className="sr-only">Refresh</span>
-                </Button>
-              </div>
-              <CardDescription>Your currently installed components</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <h3 className="text-sm font-medium">Multiplayer Mod</h3>
-                <div className="flex items-center">
-                  {installedVersions.data?.[0] ? (
-                    <>
-                      <span className="text-base">{installedVersions.data[0]}</span>
-                      {availableVersions.data &&
-                        (() => {
-                          const installedVersion = availableVersions.data.find(
-                            (v) => v.version === installedVersions.data?.[0]
-                          )
-                          return installedVersion ? (
-                            <Badge
-                              variant={installedVersion.branchId === 1 ? 'secondary' : 'outline'}
-                              className={`ml-2 ${installedVersion.branchId === 1 ? 'bg-primary/10 hover:bg-primary/10' : 'text-muted-foreground'}`}
-                            >
-                              {installedVersion.branchId === 1 ? (
-                                <>
-                                  <CheckCircle2 className="h-3 w-3 mr-1" />
-                                  main
-                                </>
-                              ) : (
-                                installedVersion.branchName
-                              )}
-                            </Badge>
-                          ) : null
-                        })()}
-                    </>
-                  ) : (
-                    <span className="text-muted-foreground">Not installed</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <h3 className="text-sm font-medium">SMods</h3>
-                <div>
-                  {smodsVersion.isLoading ? (
-                    <span className="text-muted-foreground text-sm">Loading...</span>
-                  ) : smodsVersion.data ? (
-                    <span className="text-base">{smodsVersion.data}</span>
-                  ) : (
-                    <span className="text-muted-foreground">Not installed</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-medium">Lovely</h3>
-                  {lovelyInstalled.data && (
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              const toastId = toast.loading('Updating Lovely...')
-                              window.api
-                                .installLovely(true)
-                                .then(() => {
-                                  toast.dismiss(toastId)
-                                  toast.success('Lovely updated successfully')
-                                  lovelyInstalled.refetch()
-                                })
-                                .catch((error) => {
-                                  toast.dismiss(toastId)
-                                  toast.error(`Failed to update Lovely: ${error}`)
-                                  console.error('Error updating Lovely:', error)
-                                })
-                            }}
-                            className="flex items-center gap-1"
-                          >
-                            <RefreshCcw className="h-3 w-3" />
-                            <span>Force Update</span>
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Force reinstall the latest version of Lovely</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  )}
-                </div>
-                <div>
-                  {lovelyInstalled.isLoading ? (
-                    <span className="text-muted-foreground text-sm">Loading...</span>
-                  ) : lovelyInstalled.data ? (
-                    <span className="text-base">Installed</span>
-                  ) : (
-                    <span className="text-muted-foreground">Not installed</span>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-            <CardFooter className="flex-col space-y-3">
-              {/* Steam Launch Options Note - Only show on Linux */}
-              {platform.data === 'linux' && (
-                <div className="w-full bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md p-3">
-                  <div className="flex items-start gap-2">
-                    <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-blue-800 dark:text-blue-200 mb-2">
-                        <strong>Note:</strong> If you are using Proton or Wine as a compatibility
-                        layer, you must put the following in your Steam launch options for Balatro:
-                      </p>
-                      <div className="flex items-center gap-2 bg-blue-100 dark:bg-blue-900/40 rounded px-2 py-1 mb-2">
-                        <code className="text-xs font-mono text-blue-900 dark:text-blue-100 flex-1">
-                          WINEDLLOVERRIDES=&quot;version=n,b&quot; %command%
-                        </code>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 w-6 p-0 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
-                          onClick={(): void => {
-                            navigator.clipboard.writeText(
-                              'WINEDLLOVERRIDES="version=n,b" %command%'
-                            )
-                            toast.success('Launch options copied to clipboard!')
-                          }}
-                          title="Copy launch options"
-                        >
-                          <Copy className="h-3 w-3" />
-                        </Button>
-                      </div>
-                      <p className="text-xs text-blue-700 dark:text-blue-300">
-                        Don&apos;t know how to set launch options?{' '}
-                        <button
-                          className="underline hover:no-underline font-medium"
-                          onClick={(): void => {
-                            window.open(
-                              'https://help.steampowered.com/en/faqs/view/7D01-D2DD-D75E-2955',
-                              '_blank'
-                            )
-                          }}
-                        >
-                          Click here for Steam&apos;s guide
-                        </button>
-                      </p>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+              {/* Current Installation Card */}
+              <Card className="col-span-1">
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle>Current Installation</CardTitle>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        installedVersions.refetch()
+                        smodsVersion.refetch()
+                        lovelyInstalled.refetch()
+                        compatibility.refetch()
+                      }}
+                      className="flex items-center gap-2"
+                      title="Refresh installation status"
+                    >
+                      <RefreshCcw className="h-4 w-4" />
+                      <span className="sr-only">Refresh</span>
+                    </Button>
+                  </div>
+                  <CardDescription>Your currently installed components</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <h3 className="text-sm font-medium">Multiplayer Mod</h3>
+                    <div className="flex items-center">
+                      {installedVersions.data?.[0] ? (
+                        <>
+                          <span className="text-base">{installedVersions.data[0]}</span>
+                          {availableVersions.data &&
+                            (() => {
+                              const installedVersion = availableVersions.data.find(
+                                (v) => v.version === installedVersions.data?.[0]
+                              )
+                              return installedVersion ? (
+                                <Badge
+                                  variant={
+                                    installedVersion.branchId === 1 ? 'secondary' : 'outline'
+                                  }
+                                  className={`ml-2 ${installedVersion.branchId === 1 ? 'bg-primary/10 hover:bg-primary/10' : 'text-muted-foreground'}`}
+                                >
+                                  {installedVersion.branchId === 1 ? (
+                                    <>
+                                      <CheckCircle2 className="h-3 w-3 mr-1" />
+                                      main
+                                    </>
+                                  ) : (
+                                    installedVersion.branchName
+                                  )}
+                                </Badge>
+                              ) : null
+                            })()}
+                        </>
+                      ) : (
+                        <span className="text-muted-foreground">Not installed</span>
+                      )}
                     </div>
                   </div>
-                </div>
-              )}
 
-              {/* Launch Game Button */}
-              <Button
-                className="w-full"
-                onClick={() => launchGame.mutate()}
-                disabled={!installedVersions.data?.[0] || launchGame.isPending}
-              >
-                <Play className="h-4 w-4 mr-2" />
-                Launch Game
-              </Button>
-            </CardFooter>
-          </Card>
-
-          {/* Available Versions Section */}
-          <Card className="col-span-1 lg:col-span-2">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>Available Versions</CardTitle>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    availableVersions.refetch()
-                  }}
-                  className="flex items-center gap-2"
-                  title="Refresh available versions"
-                >
-                  <RefreshCcw className="h-4 w-4" />
-                  <span className="sr-only">Refresh</span>
-                </Button>
-              </div>
-              <CardDescription>Select a version of the multiplayer mod to install</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {availableVersions.isLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
-                </div>
-              ) : !availableVersions.data?.length ? (
-                <div className="text-center py-8 text-muted-foreground">No versions available</div>
-              ) : Object.keys(versionsByBranch).length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">No versions available</div>
-              ) : (
-                <Tabs
-                  defaultValue={selectedBranchTab}
-                  value={selectedBranchTab}
-                  onValueChange={setSelectedBranchTab}
-                  className="w-full"
-                >
-                  <TabsList className="mb-4">
-                    {Object.values(versionsByBranch).map((branch) => (
-                      <TabsTrigger
-                        key={branch.id}
-                        value={branch.id}
-                        className="flex items-center gap-1"
-                      >
-                        {branch.id === '1' && <CheckCircle2 className="h-3 w-3" />}
-                        {branch.id === '1' ? 'Main' : branch.name}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-
-                  {Object.values(versionsByBranch).map((branch) => (
-                    <TabsContent key={branch.id} value={branch.id} className="mt-0">
-                      {branch.id === '1' && !showAllMainVersions && branch.versions.length > 0 ? (
-                        // For main branch, show only the latest version by default
-                        <div>
-                          <Card
-                            key={branch.versions[0].id}
-                            className={`cursor-pointer transition-all mb-4 ${
-                              selectedVersion === branch.versions[0].id.toString()
-                                ? 'border-primary'
-                                : 'hover:border-primary/50'
-                            }`}
-                            onClick={() => setSelectedVersion(branch.versions[0].id.toString())}
-                          >
-                            <CardHeader className="pb-2">
-                              <div className="flex justify-between items-start">
-                                <div>
-                                  <CardTitle className="text-lg">
-                                    {branch.versions[0].name}
-                                  </CardTitle>
-                                  <div className="flex flex-wrap gap-2 mt-1">
-                                    <Badge
-                                      variant="secondary"
-                                      className="bg-primary/10 hover:bg-primary/10"
-                                    >
-                                      <CheckCircle2 className="h-3 w-3 mr-1" />
-                                      Latest Version
-                                    </Badge>
-                                    {versions?.[0] === branch.versions[0].version && (
-                                      <Badge
-                                        variant="outline"
-                                        className="border-green-500 text-green-500"
-                                      >
-                                        Installed
-                                      </Badge>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                              <CardDescription className="text-xs text-muted-foreground mt-2">
-                                Version: {branch.versions[0].version} • Released:{' '}
-                                {new Date(branch.versions[0].createdAt).toLocaleDateString()}
-                              </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                              {branch.versions[0].description ? (
-                                <>
-                                  <div className="prose prose-sm dark:prose-invert max-w-none line-clamp-2">
-                                    <ReactMarkdown>{branch.versions[0].description}</ReactMarkdown>
-                                  </div>
-                                  {branch.versions[0].description.length > 100 && (
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      className="mt-2 p-0 h-auto text-xs flex items-center text-primary"
-                                      onClick={(e) => {
-                                        e.stopPropagation()
-                                        setSelectedVersionForModal(branch.versions[0].id)
-                                        setModalOpen(true)
-                                      }}
-                                    >
-                                      <Info className="h-3 w-3 mr-1" />
-                                      See full description
-                                      <ChevronRight className="h-3 w-3 ml-1" />
-                                    </Button>
-                                  )}
-                                </>
-                              ) : (
-                                <p className="text-sm text-muted-foreground italic">
-                                  No description available
-                                </p>
-                              )}
-                            </CardContent>
-                            <CardFooter>
-                              {versions?.[0] === branch.versions[0].version ? (
-                                <div className="w-full space-y-2">
-                                  <Button
-                                    className="w-full"
-                                    variant="outline"
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      loadModVersion.mutate({
-                                        id: branch.versions[0].id,
-                                        forceDownload: true
-                                      })
-                                    }}
-                                  >
-                                    Reinstall {branch.versions[0].name}
-                                  </Button>
-                                  <p className="text-xs text-center text-muted-foreground">
-                                    Reinstall from server if the mod is corrupted
-                                  </p>
-                                </div>
-                              ) : (
-                                <Button
-                                  className="w-full"
-                                  variant={
-                                    selectedVersion === branch.versions[0].id.toString()
-                                      ? 'default'
-                                      : 'outline'
-                                  }
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    loadModVersion.mutate({ id: branch.versions[0].id })
-                                  }}
-                                >
-                                  Install {branch.versions[0].name}
-                                </Button>
-                              )}
-                            </CardFooter>
-                          </Card>
-
-                          {branch.versions.length > 1 && (
-                            <div className="flex justify-center mb-4">
-                              <Button
-                                variant="outline"
-                                onClick={() => setShowAllMainVersions(true)}
-                                className="flex items-center gap-2"
-                              >
-                                <ChevronRight className="h-4 w-4" />
-                                Show More Versions ({branch.versions.length - 1} more)
-                              </Button>
-                            </div>
-                          )}
-                        </div>
+                  <div className="space-y-2">
+                    <h3 className="text-sm font-medium">SMods</h3>
+                    <div>
+                      {smodsVersion.isLoading ? (
+                        <span className="text-muted-foreground text-sm">Loading...</span>
+                      ) : smodsVersion.data ? (
+                        <span className="text-base">{smodsVersion.data}</span>
                       ) : (
-                        // For other branches or when showing all main branch versions
-                        <div>
-                          {branch.id === '1' && showAllMainVersions && (
-                            <div className="flex justify-end mb-4">
+                        <span className="text-muted-foreground">Not installed</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-medium">Lovely</h3>
+                      {lovelyInstalled.data && (
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
                               <Button
                                 variant="outline"
-                                onClick={() => setShowAllMainVersions(false)}
-                                className="flex items-center gap-2"
+                                size="sm"
+                                onClick={() => {
+                                  const toastId = toast.loading('Updating Lovely...')
+                                  window.api
+                                    .installLovely(true)
+                                    .then(() => {
+                                      toast.dismiss(toastId)
+                                      toast.success('Lovely updated successfully')
+                                      lovelyInstalled.refetch()
+                                    })
+                                    .catch((error) => {
+                                      toast.dismiss(toastId)
+                                      toast.error(`Failed to update Lovely: ${error}`)
+                                      console.error('Error updating Lovely:', error)
+                                    })
+                                }}
+                                className="flex items-center gap-1"
                               >
-                                <CheckCircle2 className="h-4 w-4" />
-                                Show Only Latest Version
+                                <RefreshCcw className="h-3 w-3" />
+                                <span>Force Update</span>
                               </Button>
-                            </div>
-                          )}
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Force reinstall the latest version of Lovely</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      )}
+                    </div>
+                    <div>
+                      {lovelyInstalled.isLoading ? (
+                        <span className="text-muted-foreground text-sm">Loading...</span>
+                      ) : lovelyInstalled.data ? (
+                        <span className="text-base">Installed</span>
+                      ) : (
+                        <span className="text-muted-foreground">Not installed</span>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+                <CardFooter className="flex-col space-y-3">
+                  {/* Steam Launch Options Note - Only show on Linux */}
+                  {platform.data === 'linux' && (
+                    <div className="w-full bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md p-3">
+                      <div className="flex items-start gap-2">
+                        <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm text-blue-800 dark:text-blue-200 mb-2">
+                            <strong>Note:</strong> If you are using Proton or Wine as a
+                            compatibility layer, you must put the following in your Steam launch
+                            options for Balatro:
+                          </p>
+                          <div className="flex items-center gap-2 bg-blue-100 dark:bg-blue-900/40 rounded px-2 py-1 mb-2">
+                            <code className="text-xs font-mono text-blue-900 dark:text-blue-100 flex-1">
+                              WINEDLLOVERRIDES=&quot;version=n,b&quot; %command%
+                            </code>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
+                              onClick={(): void => {
+                                navigator.clipboard.writeText(
+                                  'WINEDLLOVERRIDES="version=n,b" %command%'
+                                )
+                                toast.success('Launch options copied to clipboard!')
+                              }}
+                              title="Copy launch options"
+                            >
+                              <Copy className="h-3 w-3" />
+                            </Button>
+                          </div>
+                          <p className="text-xs text-blue-700 dark:text-blue-300">
+                            Don&apos;t know how to set launch options?{' '}
+                            <button
+                              className="underline hover:no-underline font-medium"
+                              onClick={(): void => {
+                                window.open(
+                                  'https://help.steampowered.com/en/faqs/view/7D01-D2DD-D75E-2955',
+                                  '_blank'
+                                )
+                              }}
+                            >
+                              Click here for Steam&apos;s guide
+                            </button>
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                            {branch.versions.map((version, index) => (
+                  {/* Launch Game Button */}
+                  <Button
+                    className="w-full"
+                    onClick={() => launchGame.mutate()}
+                    disabled={!installedVersions.data?.[0] || launchGame.isPending}
+                  >
+                    <Play className="h-4 w-4 mr-2" />
+                    Launch Game
+                  </Button>
+                </CardFooter>
+              </Card>
+
+              {/* Available Versions Section */}
+              <Card className="col-span-1 lg:col-span-2">
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle>Available Versions</CardTitle>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        availableVersions.refetch()
+                      }}
+                      className="flex items-center gap-2"
+                      title="Refresh available versions"
+                    >
+                      <RefreshCcw className="h-4 w-4" />
+                      <span className="sr-only">Refresh</span>
+                    </Button>
+                  </div>
+                  <CardDescription>
+                    Select a version of the multiplayer mod to install
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {availableVersions.isLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+                    </div>
+                  ) : !availableVersions.data?.length ? (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No versions available
+                    </div>
+                  ) : Object.keys(versionsByBranch).length === 0 ? (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No versions available
+                    </div>
+                  ) : (
+                    <Tabs
+                      defaultValue={selectedBranchTab}
+                      value={selectedBranchTab}
+                      onValueChange={setSelectedBranchTab}
+                      className="w-full"
+                    >
+                      <TabsList className="mb-4">
+                        {Object.values(versionsByBranch).map((branch) => (
+                          <TabsTrigger
+                            key={branch.id}
+                            value={branch.id}
+                            className="flex items-center gap-1"
+                          >
+                            {branch.id === '1' && <CheckCircle2 className="h-3 w-3" />}
+                            {branch.id === '1' ? 'Main' : branch.name}
+                          </TabsTrigger>
+                        ))}
+                      </TabsList>
+
+                      {Object.values(versionsByBranch).map((branch) => (
+                        <TabsContent key={branch.id} value={branch.id} className="mt-0">
+                          {branch.id === '1' &&
+                          !showAllMainVersions &&
+                          branch.versions.length > 0 ? (
+                            // For main branch, show only the latest version by default
+                            <div>
                               <Card
-                                key={version.id}
-                                className={`cursor-pointer transition-all ${
-                                  selectedVersion === version.id.toString()
+                                key={branch.versions[0].id}
+                                className={`cursor-pointer transition-all mb-4 ${
+                                  selectedVersion === branch.versions[0].id.toString()
                                     ? 'border-primary'
                                     : 'hover:border-primary/50'
                                 }`}
-                                onClick={() => setSelectedVersion(version.id.toString())}
+                                onClick={() => setSelectedVersion(branch.versions[0].id.toString())}
                               >
                                 <CardHeader className="pb-2">
                                   <div className="flex justify-between items-start">
                                     <div>
-                                      <CardTitle className="text-lg">{version.name}</CardTitle>
+                                      <CardTitle className="text-lg">
+                                        {branch.versions[0].name}
+                                      </CardTitle>
                                       <div className="flex flex-wrap gap-2 mt-1">
-                                        {branch.id === '1' && index === 0 && (
-                                          <Badge
-                                            variant="secondary"
-                                            className="bg-primary/10 hover:bg-primary/10"
-                                          >
-                                            <CheckCircle2 className="h-3 w-3 mr-1" />
-                                            Latest Version
-                                          </Badge>
-                                        )}
-                                        {versions?.[0] === version.version && (
+                                        <Badge
+                                          variant="secondary"
+                                          className="bg-primary/10 hover:bg-primary/10"
+                                        >
+                                          <CheckCircle2 className="h-3 w-3 mr-1" />
+                                          Latest Version
+                                        </Badge>
+                                        {versions?.[0] === branch.versions[0].version && (
                                           <Badge
                                             variant="outline"
                                             className="border-green-500 text-green-500"
@@ -685,24 +569,26 @@ function App(): React.JSX.Element {
                                     </div>
                                   </div>
                                   <CardDescription className="text-xs text-muted-foreground mt-2">
-                                    Version: {version.version} • Released:{' '}
-                                    {new Date(version.createdAt).toLocaleDateString()}
+                                    Version: {branch.versions[0].version} • Released:{' '}
+                                    {new Date(branch.versions[0].createdAt).toLocaleDateString()}
                                   </CardDescription>
                                 </CardHeader>
                                 <CardContent>
-                                  {version.description ? (
+                                  {branch.versions[0].description ? (
                                     <>
                                       <div className="prose prose-sm dark:prose-invert max-w-none line-clamp-2">
-                                        <ReactMarkdown>{version.description}</ReactMarkdown>
+                                        <ReactMarkdown>
+                                          {branch.versions[0].description}
+                                        </ReactMarkdown>
                                       </div>
-                                      {version.description.length > 100 && (
+                                      {branch.versions[0].description.length > 100 && (
                                         <Button
                                           variant="ghost"
                                           size="sm"
                                           className="mt-2 p-0 h-auto text-xs flex items-center text-primary"
                                           onClick={(e) => {
                                             e.stopPropagation()
-                                            setSelectedVersionForModal(version.id)
+                                            setSelectedVersionForModal(branch.versions[0].id)
                                             setModalOpen(true)
                                           }}
                                         >
@@ -719,7 +605,7 @@ function App(): React.JSX.Element {
                                   )}
                                 </CardContent>
                                 <CardFooter>
-                                  {versions?.[0] === version.version ? (
+                                  {versions?.[0] === branch.versions[0].version ? (
                                     <div className="w-full space-y-2">
                                       <Button
                                         className="w-full"
@@ -727,12 +613,12 @@ function App(): React.JSX.Element {
                                         onClick={(e) => {
                                           e.stopPropagation()
                                           loadModVersion.mutate({
-                                            id: version.id,
+                                            id: branch.versions[0].id,
                                             forceDownload: true
                                           })
                                         }}
                                       >
-                                        Reinstall {version.name}
+                                        Reinstall {branch.versions[0].name}
                                       </Button>
                                       <p className="text-xs text-center text-muted-foreground">
                                         Reinstall from server if the mod is corrupted
@@ -742,109 +628,328 @@ function App(): React.JSX.Element {
                                     <Button
                                       className="w-full"
                                       variant={
-                                        selectedVersion === version.id.toString()
+                                        selectedVersion === branch.versions[0].id.toString()
                                           ? 'default'
                                           : 'outline'
                                       }
                                       onClick={(e) => {
                                         e.stopPropagation()
-                                        loadModVersion.mutate({ id: version.id })
+                                        loadModVersion.mutate({ id: branch.versions[0].id })
                                       }}
                                     >
-                                      Install {version.name}
+                                      Install {branch.versions[0].name}
                                     </Button>
                                   )}
                                 </CardFooter>
                               </Card>
-                            ))}
+
+                              {branch.versions.length > 1 && (
+                                <div className="flex justify-center mb-4">
+                                  <Button
+                                    variant="outline"
+                                    onClick={() => setShowAllMainVersions(true)}
+                                    className="flex items-center gap-2"
+                                  >
+                                    <ChevronRight className="h-4 w-4" />
+                                    Show More Versions ({branch.versions.length - 1} more)
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            // For other branches or when showing all main branch versions
+                            <div>
+                              {branch.id === '1' && showAllMainVersions && (
+                                <div className="flex justify-end mb-4">
+                                  <Button
+                                    variant="outline"
+                                    onClick={() => setShowAllMainVersions(false)}
+                                    className="flex items-center gap-2"
+                                  >
+                                    <CheckCircle2 className="h-4 w-4" />
+                                    Show Only Latest Version
+                                  </Button>
+                                </div>
+                              )}
+
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                {branch.versions.map((version, index) => (
+                                  <Card
+                                    key={version.id}
+                                    className={`cursor-pointer transition-all ${
+                                      selectedVersion === version.id.toString()
+                                        ? 'border-primary'
+                                        : 'hover:border-primary/50'
+                                    }`}
+                                    onClick={() => setSelectedVersion(version.id.toString())}
+                                  >
+                                    <CardHeader className="pb-2">
+                                      <div className="flex justify-between items-start">
+                                        <div>
+                                          <CardTitle className="text-lg">{version.name}</CardTitle>
+                                          <div className="flex flex-wrap gap-2 mt-1">
+                                            {branch.id === '1' && index === 0 && (
+                                              <Badge
+                                                variant="secondary"
+                                                className="bg-primary/10 hover:bg-primary/10"
+                                              >
+                                                <CheckCircle2 className="h-3 w-3 mr-1" />
+                                                Latest Version
+                                              </Badge>
+                                            )}
+                                            {versions?.[0] === version.version && (
+                                              <Badge
+                                                variant="outline"
+                                                className="border-green-500 text-green-500"
+                                              >
+                                                Installed
+                                              </Badge>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <CardDescription className="text-xs text-muted-foreground mt-2">
+                                        Version: {version.version} • Released:{' '}
+                                        {new Date(version.createdAt).toLocaleDateString()}
+                                      </CardDescription>
+                                    </CardHeader>
+                                    <CardContent>
+                                      {version.description ? (
+                                        <>
+                                          <div className="prose prose-sm dark:prose-invert max-w-none line-clamp-2">
+                                            <ReactMarkdown>{version.description}</ReactMarkdown>
+                                          </div>
+                                          {version.description.length > 100 && (
+                                            <Button
+                                              variant="ghost"
+                                              size="sm"
+                                              className="mt-2 p-0 h-auto text-xs flex items-center text-primary"
+                                              onClick={(e) => {
+                                                e.stopPropagation()
+                                                setSelectedVersionForModal(version.id)
+                                                setModalOpen(true)
+                                              }}
+                                            >
+                                              <Info className="h-3 w-3 mr-1" />
+                                              See full description
+                                              <ChevronRight className="h-3 w-3 ml-1" />
+                                            </Button>
+                                          )}
+                                        </>
+                                      ) : (
+                                        <p className="text-sm text-muted-foreground italic">
+                                          No description available
+                                        </p>
+                                      )}
+                                    </CardContent>
+                                    <CardFooter>
+                                      {versions?.[0] === version.version ? (
+                                        <div className="w-full space-y-2">
+                                          <Button
+                                            className="w-full"
+                                            variant="outline"
+                                            onClick={(e) => {
+                                              e.stopPropagation()
+                                              loadModVersion.mutate({
+                                                id: version.id,
+                                                forceDownload: true
+                                              })
+                                            }}
+                                          >
+                                            Reinstall {version.name}
+                                          </Button>
+                                          <p className="text-xs text-center text-muted-foreground">
+                                            Reinstall from server if the mod is corrupted
+                                          </p>
+                                        </div>
+                                      ) : (
+                                        <Button
+                                          className="w-full"
+                                          variant={
+                                            selectedVersion === version.id.toString()
+                                              ? 'default'
+                                              : 'outline'
+                                          }
+                                          onClick={(e) => {
+                                            e.stopPropagation()
+                                            loadModVersion.mutate({ id: version.id })
+                                          }}
+                                        >
+                                          Install {version.name}
+                                        </Button>
+                                      )}
+                                    </CardFooter>
+                                  </Card>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </TabsContent>
+                      ))}
+                    </Tabs>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Description Modal */}
+            <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+              <DialogContent className="max-w-2xl">
+                {selectedVersionForModal &&
+                  (() => {
+                    const version = availableVersions.data?.find(
+                      (v) => v.id === selectedVersionForModal
+                    )
+                    return version ? (
+                      <>
+                        <DialogHeader>
+                          <div className="flex items-center gap-2">
+                            <DialogTitle>{version.name}</DialogTitle>
+                            {versions?.[0] === version.version && (
+                              <Badge variant="outline" className="border-green-500 text-green-500">
+                                Installed
+                              </Badge>
+                            )}
+                          </div>
+                          <DialogDescription>
+                            Version: {version.version} • Released:{' '}
+                            {new Date(version.createdAt).toLocaleDateString()}
+                            {version.branchId !== 1 && ` • Branch: ${version.branchName}`}
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="mt-4">
+                          <h3 className="text-sm font-medium mb-2">Description:</h3>
+                          <div className="max-h-[50vh] overflow-y-auto pr-2">
+                            <div className="prose prose-sm dark:prose-invert max-w-none">
+                              {version.description ? (
+                                <ReactMarkdown>{version.description}</ReactMarkdown>
+                              ) : (
+                                'No description available'
+                              )}
+                            </div>
                           </div>
                         </div>
-                      )}
-                    </TabsContent>
-                  ))}
-                </Tabs>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Description Modal */}
-        <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-          <DialogContent className="max-w-2xl">
-            {selectedVersionForModal &&
-              (() => {
-                const version = availableVersions.data?.find(
-                  (v) => v.id === selectedVersionForModal
-                )
-                return version ? (
-                  <>
-                    <DialogHeader>
-                      <div className="flex items-center gap-2">
-                        <DialogTitle>{version.name}</DialogTitle>
-                        {versions?.[0] === version.version && (
-                          <Badge variant="outline" className="border-green-500 text-green-500">
-                            Installed
-                          </Badge>
-                        )}
-                      </div>
-                      <DialogDescription>
-                        Version: {version.version} • Released:{' '}
-                        {new Date(version.createdAt).toLocaleDateString()}
-                        {version.branchId !== 1 && ` • Branch: ${version.branchName}`}
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="mt-4">
-                      <h3 className="text-sm font-medium mb-2">Description:</h3>
-                      <div className="max-h-[50vh] overflow-y-auto pr-2">
-                        <div className="prose prose-sm dark:prose-invert max-w-none">
-                          {version.description ? (
-                            <ReactMarkdown>{version.description}</ReactMarkdown>
+                        <div className="flex justify-end mt-4">
+                          {versions?.[0] === version.version ? (
+                            <>
+                              <Button
+                                onClick={() => {
+                                  setModalOpen(false)
+                                  loadModVersion.mutate({ id: version.id, forceDownload: true })
+                                }}
+                              >
+                                Reinstall This Version
+                              </Button>
+                              <DialogClose asChild>
+                                <Button variant="outline" className="ml-2">
+                                  Close
+                                </Button>
+                              </DialogClose>
+                            </>
                           ) : (
-                            'No description available'
+                            <>
+                              <Button
+                                onClick={() => {
+                                  setModalOpen(false)
+                                  loadModVersion.mutate({ id: version.id })
+                                }}
+                              >
+                                Install This Version
+                              </Button>
+                              <DialogClose asChild>
+                                <Button variant="outline" className="ml-2">
+                                  Close
+                                </Button>
+                              </DialogClose>
+                            </>
                           )}
                         </div>
-                      </div>
+                      </>
+                    ) : null
+                  })()}
+              </DialogContent>
+            </Dialog>
+          </TabsContent>
+
+          <TabsContent value="installed" className="mt-0 focus-visible:outline-none">
+            <div className="grid grid-cols-1 gap-8">
+              <Card className="h-full">
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle>Installed Local Mods</CardTitle>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        installedMods.refetch()
+                      }}
+                      className="flex items-center gap-2"
+                      title="Refresh mods list"
+                    >
+                      <RefreshCcw className="h-4 w-4" />
+                      <span className="sr-only">Refresh</span>
+                    </Button>
+                  </div>
+                  <CardDescription>
+                    Manage your installed mods in the Balatro mods directory.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {installedMods.isLoading ? (
+                    <div className="text-center py-12">
+                      <RefreshCcw className="h-8 w-8 animate-spin text-muted-foreground mx-auto mb-4" />
+                      <p className="text-muted-foreground">Loading mods...</p>
                     </div>
-                    <div className="flex justify-end mt-4">
-                      {versions?.[0] === version.version ? (
-                        <>
-                          <Button
-                            onClick={() => {
-                              setModalOpen(false)
-                              loadModVersion.mutate({ id: version.id, forceDownload: true })
-                            }}
-                          >
-                            Reinstall This Version
-                          </Button>
-                          <DialogClose asChild>
-                            <Button variant="outline" className="ml-2">
-                              Close
-                            </Button>
-                          </DialogClose>
-                        </>
-                      ) : (
-                        <>
-                          <Button
-                            onClick={() => {
-                              setModalOpen(false)
-                              loadModVersion.mutate({ id: version.id })
-                            }}
-                          >
-                            Install This Version
-                          </Button>
-                          <DialogClose asChild>
-                            <Button variant="outline" className="ml-2">
-                              Close
-                            </Button>
-                          </DialogClose>
-                        </>
-                      )}
+                  ) : installedMods.data && installedMods.data.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {installedMods.data.map((mod: any) => (
+                        <Card key={mod.path} className="bg-muted/30">
+                          <CardHeader className="p-4 flex flex-row items-center justify-between space-y-0 gap-2">
+                            <div className="overflow-hidden">
+                              <CardTitle className="text-base truncate">{mod.name}</CardTitle>
+                              <CardDescription className="text-xs truncate">
+                                {mod.path}
+                              </CardDescription>
+                            </div>
+                            <Badge variant="secondary" className="shrink-0">
+                              Local
+                            </Badge>
+                          </CardHeader>
+                        </Card>
+                      ))}
                     </div>
-                  </>
-                ) : null
-              })()}
-          </DialogContent>
-        </Dialog>
+                  ) : (
+                    <div className="text-center py-12 border-2 border-dashed rounded-lg border-muted">
+                      <Info className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                      <h3 className="text-lg font-medium mb-2">No Mods Found</h3>
+                      <p className="text-muted-foreground max-w-sm mx-auto">
+                        We couldn&apos;t find any installed mods in your Balatro mods directory.
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="third-party" className="mt-0 focus-visible:outline-none">
+            <Card className="h-full">
+              <CardHeader>
+                <CardTitle>Third Party Mods</CardTitle>
+                <CardDescription>
+                  Browse and install third-party mods from the community (Coming Soon).
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-12 bg-muted/20 rounded-lg border border-dashed border-border h-full flex flex-col justify-center">
+                  <p className="text-muted-foreground italic">
+                    The mod gallery API integration is currently in development.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </>
   )
