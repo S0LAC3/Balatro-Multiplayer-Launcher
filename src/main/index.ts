@@ -256,14 +256,48 @@ app.whenReady().then(() => {
       }
 
       const entries = await fs.readdir(modsDir, { withFileTypes: true })
-      const mods = entries
-        .filter(
-          (entry) => entry.isDirectory() && entry.name !== 'lovely' && entry.name !== 'Multiplayer'
-        )
-        .map((entry) => ({
-          name: entry.name,
-          path: path.join(modsDir, entry.name)
-        }))
+      const mods: any[] = []
+
+      for (const entry of entries) {
+        if (entry.isDirectory() && entry.name !== 'lovely' && entry.name !== 'Multiplayer') {
+          const modPath = path.join(modsDir, entry.name)
+          const files = await fs.readdir(modPath)
+
+          let modName = entry.name
+          let modVersion = 'Unknown'
+
+          // Look for manifest.json (standard for SMods)
+          const manifestFile = files.find((e) => e.toLowerCase() === 'manifest.json')
+          if (manifestFile) {
+            try {
+              const manifest = await fs.readJSON(path.join(modPath, manifestFile))
+              modName = manifest.name || entry.name
+              modVersion = manifest.version || 'Unknown'
+            } catch (e) {
+              loggerService.error(`Failed to read manifest.json for ${entry.name}:`, e)
+            }
+          } else {
+            // Fallback: look for any .json file and check for name/version
+            const jsonFile = files.find((e) => e.endsWith('.json'))
+            if (jsonFile) {
+              try {
+                const json = await fs.readJSON(path.join(modPath, jsonFile))
+                modName = json.name || json.display_name || entry.name
+                modVersion = json.version || 'Unknown'
+              } catch (e) {
+                loggerService.error(`Failed to read ${jsonFile} for ${entry.name}:`, e)
+              }
+            }
+          }
+
+          mods.push({
+            name: modName,
+            version: modVersion,
+            folder: entry.name,
+            path: modPath
+          })
+        }
+      }
 
       return mods
     } catch (error) {

@@ -871,8 +871,8 @@ function App(): React.JSX.Element {
           </TabsContent>
 
           <TabsContent value="third-party" className="mt-0 focus-visible:outline-none">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <Card className="h-full">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <Card className="h-full md:col-span-1">
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <CardTitle>Installed Local Mods</CardTitle>
@@ -900,14 +900,19 @@ function App(): React.JSX.Element {
                       <p className="text-muted-foreground">Loading mods...</p>
                     </div>
                   ) : installedMods.data && installedMods.data.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4">
                       {installedMods.data.map((mod: any) => (
                         <Card key={mod.path} className="bg-muted/30">
                           <CardHeader className="p-4 flex flex-row items-center justify-between space-y-0 gap-2">
-                            <div className="overflow-hidden">
-                              <CardTitle className="text-base truncate">{mod.name}</CardTitle>
+                            <div className="overflow-hidden shrink-0 max-w-[70%]">
+                              <div className="flex items-center gap-2">
+                                <CardTitle className="text-base truncate">{mod.name}</CardTitle>
+                                <Badge variant="outline" className="text-[10px] h-4 px-1 shrink-0">
+                                  v{mod.version}
+                                </Badge>
+                              </div>
                               <CardDescription className="text-xs truncate">
-                                {mod.path}
+                                folder: {mod.folder}
                               </CardDescription>
                             </div>
                             <Badge variant="secondary" className="shrink-0">
@@ -929,7 +934,7 @@ function App(): React.JSX.Element {
                 </CardContent>
               </Card>
 
-              <Card className="h-full">
+              <Card className="h-full md:col-span-1">
                 <CardHeader>
                   <CardTitle>Third Party Mods</CardTitle>
                   <CardDescription>
