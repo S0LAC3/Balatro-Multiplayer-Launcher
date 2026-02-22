@@ -262,9 +262,8 @@ function App(): React.JSX.Element {
       <Header />
       <div className="container mx-auto px-4 pb-8">
         <Tabs value={mainTab} onValueChange={setMainTab} className="w-full">
-          <TabsList className="mb-6 grid w-full grid-cols-3 max-w-lg mx-auto">
+          <TabsList className="mb-6 grid w-full grid-cols-2 max-w-md mx-auto">
             <TabsTrigger value="multiplayer">Multiplayer Launcher</TabsTrigger>
-            <TabsTrigger value="installed">Installed Mods</TabsTrigger>
             <TabsTrigger value="third-party">Third Party Mods</TabsTrigger>
           </TabsList>
 
@@ -871,8 +870,8 @@ function App(): React.JSX.Element {
             </Dialog>
           </TabsContent>
 
-          <TabsContent value="installed" className="mt-0 focus-visible:outline-none">
-            <div className="grid grid-cols-1 gap-8">
+          <TabsContent value="third-party" className="mt-0 focus-visible:outline-none">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               <Card className="h-full">
                 <CardHeader>
                   <div className="flex items-center justify-between">
@@ -901,7 +900,7 @@ function App(): React.JSX.Element {
                       <p className="text-muted-foreground">Loading mods...</p>
                     </div>
                   ) : installedMods.data && installedMods.data.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {installedMods.data.map((mod: any) => (
                         <Card key={mod.path} className="bg-muted/30">
                           <CardHeader className="p-4 flex flex-row items-center justify-between space-y-0 gap-2">
@@ -929,25 +928,23 @@ function App(): React.JSX.Element {
                   )}
                 </CardContent>
               </Card>
-            </div>
-          </TabsContent>
 
-          <TabsContent value="third-party" className="mt-0 focus-visible:outline-none">
-            <Card className="h-full">
-              <CardHeader>
-                <CardTitle>Third Party Mods</CardTitle>
-                <CardDescription>
-                  Browse and install third-party mods from the community (Coming Soon).
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-12 bg-muted/20 rounded-lg border border-dashed border-border h-full flex flex-col justify-center">
-                  <p className="text-muted-foreground italic">
-                    The mod gallery API integration is currently in development.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+              <Card className="h-full">
+                <CardHeader>
+                  <CardTitle>Third Party Mods</CardTitle>
+                  <CardDescription>
+                    Browse and install third-party mods from the community (Coming Soon).
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-center py-12 bg-muted/20 rounded-lg border border-dashed border-border h-full flex flex-col justify-center">
+                    <p className="text-muted-foreground italic">
+                      The mod gallery API integration is currently in development.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
         </Tabs>
       </div>

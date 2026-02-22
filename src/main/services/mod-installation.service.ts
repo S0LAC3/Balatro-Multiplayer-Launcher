@@ -487,7 +487,9 @@ async function isLovelyInstalled() {
 }
 
 async function installLovely(version: string = 'latest', forceUpdate: boolean = false) {
-  loggerService.info(`Installing lovely (requested version: ${version}, forceUpdate: ${forceUpdate})`)
+  loggerService.info(
+    `Installing lovely (requested version: ${version}, forceUpdate: ${forceUpdate})`
+  )
 
   if (!modsDir) {
     throw new Error('Mods directory not found')
