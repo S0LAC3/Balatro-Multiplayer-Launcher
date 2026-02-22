@@ -265,6 +265,7 @@ app.whenReady().then(() => {
 
           let modName = entry.name
           let modVersion = 'Unknown'
+          let dependencies: string[] = []
 
           // Look for manifest.json (standard for SMods)
           const manifestFile = files.find((e) => e.toLowerCase() === 'manifest.json')
@@ -273,6 +274,9 @@ app.whenReady().then(() => {
               const manifest = await fs.readJSON(path.join(modPath, manifestFile))
               modName = manifest.name || entry.name
               modVersion = manifest.version || 'Unknown'
+              if (manifest.dependencies && Array.isArray(manifest.dependencies)) {
+                dependencies = manifest.dependencies
+              }
             } catch (e) {
               loggerService.error(`Failed to read manifest.json for ${entry.name}:`, e)
             }
@@ -284,6 +288,9 @@ app.whenReady().then(() => {
                 const json = await fs.readJSON(path.join(modPath, jsonFile))
                 modName = json.name || json.display_name || entry.name
                 modVersion = json.version || 'Unknown'
+                if (json.dependencies && Array.isArray(json.dependencies)) {
+                  dependencies = json.dependencies
+                }
               } catch (e) {
                 loggerService.error(`Failed to read ${jsonFile} for ${entry.name}:`, e)
               }
@@ -294,7 +301,8 @@ app.whenReady().then(() => {
             name: modName,
             version: modVersion,
             folder: entry.name,
-            path: modPath
+            path: modPath,
+            dependencies
           })
         }
       }
@@ -303,6 +311,19 @@ app.whenReady().then(() => {
     } catch (error) {
       loggerService.error('Failed to get installed mods:', error)
       return []
+    }
+  })
+
+  ipcMain.handle('mods:open-folder', async (_, folderPath) => {
+    try {
+      if (await fs.pathExists(folderPath)) {
+        await shell.openPath(folderPath)
+        return { success: true }
+      }
+      return { success: false, error: 'Folder does not exist' }
+    } catch (error) {
+      loggerService.error('Failed to open mod folder:', error)
+      return { success: false, error: error.message }
     }
   })
 

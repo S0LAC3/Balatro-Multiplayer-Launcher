@@ -65,7 +65,8 @@ const api = {
   launchGame: () => ipcRenderer.invoke('game:launch'),
 
   openLogsDirectory: () => ipcRenderer.invoke('app:open-logs-directory'),
-  getInstalledMods: () => ipcRenderer.invoke('mods:get-installed-mods')
+  getInstalledMods: () => ipcRenderer.invoke('mods:get-installed-mods'),
+  openModFolder: (path: string) => ipcRenderer.invoke('mods:open-folder', path)
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

@@ -10,7 +10,7 @@ import {
   platformQueryOptions,
   installedModsQueryOptions
 } from '@renderer/queries'
-import { CheckCircle2, ChevronRight, Info, RefreshCcw, Play, Copy } from 'lucide-react'
+import { CheckCircle2, ChevronRight, Info, RefreshCcw, Play, Copy, FolderOpen } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
 import { Badge } from '@renderer/components/ui/badge'
 import { useCallback, useMemo, useState } from 'react'
@@ -903,21 +903,54 @@ function App(): React.JSX.Element {
                     <div className="grid grid-cols-1 gap-4">
                       {installedMods.data.map((mod: any) => (
                         <Card key={mod.path} className="bg-muted/30">
-                          <CardHeader className="p-4 flex flex-row items-center justify-between space-y-0 gap-2">
-                            <div className="overflow-hidden shrink-0 max-w-[70%]">
-                              <div className="flex items-center gap-2">
-                                <CardTitle className="text-base truncate">{mod.name}</CardTitle>
-                                <Badge variant="outline" className="text-[10px] h-4 px-1 shrink-0">
+                          <CardHeader className="p-6 flex flex-row items-center justify-between space-y-0 gap-4">
+                            <div className="overflow-hidden shrink-0 max-w-[80%]">
+                              <div className="flex items-center gap-3">
+                                <CardTitle className="text-xl truncate">{mod.name}</CardTitle>
+                                <Badge variant="outline" className="text-[12px] h-5 px-2 shrink-0">
                                   v{mod.version}
                                 </Badge>
                               </div>
-                              <CardDescription className="text-xs truncate">
+                              <CardDescription className="text-base truncate mt-1">
                                 folder: {mod.folder}
                               </CardDescription>
+                              {mod.dependencies && mod.dependencies.length > 0 && (
+                                <div className="mt-3 flex flex-wrap gap-2">
+                                  <span className="text-[12px] text-muted-foreground uppercase font-semibold">
+                                    Deps:
+                                  </span>
+                                  {mod.dependencies.map((dep: string) => (
+                                    <Badge
+                                      key={dep}
+                                      variant="outline"
+                                      className="text-[11px] h-4.5 px-2 py-0 bg-background/50"
+                                    >
+                                      {dep}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              )}
                             </div>
-                            <Badge variant="secondary" className="shrink-0">
-                              Local
-                            </Badge>
+                            <div className="flex items-center gap-3">
+                              <Badge variant="secondary" className="shrink-0 text-sm">
+                                Local
+                              </Badge>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-10 w-10 text-muted-foreground hover:text-primary"
+                                onClick={() => {
+                                  window.api.openModFolder(mod.path).then((res) => {
+                                    if (!res.success) {
+                                      toast.error(`Failed to open folder: ${res.error}`)
+                                    }
+                                  })
+                                }}
+                                title="Open mod folder"
+                              >
+                                <FolderOpen className="h-4 w-4" />
+                              </Button>
+                            </div>
                           </CardHeader>
                         </Card>
                       ))}

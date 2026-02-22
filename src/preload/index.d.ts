@@ -76,7 +76,8 @@ interface API {
   launchGame: () => Promise<{ success: boolean; error?: string }>
   installLovely: (forceUpdate?: boolean) => Promise<boolean>
   openLogsDirectory: () => Promise<{ success: boolean; error?: string }>
-  getInstalledMods: () => Promise<Array<{ name: string; version: string; folder: string; path: string }>>
+  getInstalledMods: () => Promise<Array<{ name: string; version: string; folder: string; path: string; dependencies?: string[] }>>
+  openModFolder: (path: string) => Promise<{ success: boolean; error?: string }>
   isDev: () => Promise<boolean>
   openDirectoryDialog: () => Promise<string | null>
 }
